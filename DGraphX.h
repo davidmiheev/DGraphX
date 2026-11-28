@@ -8,6 +8,7 @@
 
 #include <X11/keysym.h>
 #include <X11/Xlib.h>
+#include <stdio.h>
  
 typedef struct {
   unsigned long black;
@@ -200,11 +201,22 @@ void QueryColor(XColor *color);
 
 void InitKey();
 
+//======= Headless dump (golden data for the Rust port, see dump.c) =======
+int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
+		int (*Key) (int), MouseEventFunc Mouse, double *x, int *n, double a, double b);
+void GoldenWrite (FILE *f, const char *name, int rows, int cols, const double *v);
+void GoldenScalar (FILE *f, const char *name, double v);
+int WSaveFramePPM (const char *path);                 // Xfun.c
+void DumpCamera (FILE *f);                            // DX.c
+void DumpAppState (FILE *f, const double *x, int n);  // DGraphX.c
+void DumpExpressions (FILE *f);                       // DGraphX.c
+
 #define X11_ERR_1	1
 #define X11_ERR_2	2
 #define X11_ERR_3	3
 #define X11_ERR_4	4
 #define X11_ERR_5	5
+#define DUMP_ERR	6
 
 
 #define X11_ERR_MSG_1	"Cannot connect to the X server :("
@@ -212,6 +224,7 @@ void InitKey();
 #define X11_ERR_MSG_3	"Cannot allocate enough colors in the X Windows pallete :("
 #define X11_ERR_MSG_4	"Cannot allocate enough X bitmaps :("
 #define X11_ERR_MSG_5  "Bad Window :("
+#define DUMP_ERR_MSG	"Headless dump failed"
 
 #define X11_ERR_MSG_DEF	"Unknown error in an X Windows interface code :("
 

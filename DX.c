@@ -1371,3 +1371,11 @@ void DrawPolytope(Face *f, int n) {
            WDrawPoint(i,j);
      }
   }*/
+
+// Headless dump (dump.c): the camera, in the numeric golden format.
+void DumpCamera(FILE *f) {
+    double d[2] = { cameraPos, screenPos };
+    GoldenWrite(f, "camera.rotation", 3, 3, M);   // row-major M: world -> camera space
+    GoldenWrite(f, "camera.distances", 1, 2, d);  // cameraPos, screenPos
+    GoldenWrite(f, "camera.centre", 1, 3, centre);
+}

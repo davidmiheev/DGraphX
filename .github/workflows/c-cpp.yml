@@ -12,8 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
-    - name: Install X11 headers
-      run: sudo apt-get update && sudo apt-get install -y libx11-dev
+    - uses: actions/checkout@v4
+    - name: Install X11 headers, Xvfb and core fonts
+      run: sudo apt-get update && sudo apt-get install -y libx11-dev xvfb xfonts-base
     - name: make
       run: make
+    # Smoke test and golden data for the Rust port: replays dump-scenes.txt
+    # headless and fails if any scene cannot be drawn or written.
+    - name: Headless dump
+      run: xvfb-run -a -s "-screen 0 1024x768x24" env DGRAPHX_DUMP=golden ./DGraphX
+    - uses: actions/upload-artifact@v4
+      with:
+        name: golden
+        path: golden

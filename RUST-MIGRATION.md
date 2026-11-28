@@ -4,6 +4,10 @@ Status: **proposal**. Checked against the C code after the z-buffer renderer, ru
 expressions and trackball rotation landed (PR #2). Update the "Current C architecture" and
 "Feature parity checklist" sections whenever the C version changes before the port is done.
 
+The port lives in its own repository, [davidmiheev/dgx](https://github.com/davidmiheev/dgx),
+not in a `c/` folder of the Rust workspace as the layout below assumes; DGraphX stays the C
+reference. Step-by-step progress is tracked in dgx's `docs/STEPS.md`.
+
 ## Goals and non-goals
 
 **Goals**
