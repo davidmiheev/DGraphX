@@ -82,6 +82,9 @@ key b 4
 key Return
 key 2
 shot 2d-2
+key 9
+shot 2d-2-chebyshev
+key 8
 key 3
 shot 2d-3
 key c 2
