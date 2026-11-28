@@ -84,9 +84,10 @@ retired.
 - [ ] 3D variants 5/6/7: exact solution / Seidel-Gauss / Richardson on an `ngrid` x `ngrid`
       grid with grid size, error, iteration count and time labels.
 - [ ] 2D variants 1-5: Hermite interpolation, spline interpolation, graph of `f`,
-      parametric curve `(cx, cy)(t)`, BVP solution with the equation label. (Known C bug:
-      equation 1 is labelled `exp(x)` but `shoot` solves with `100 sin(20x)`; fix, don't copy.
-      `solveEq` also writes `res.txt` and prints to stdout every frame; drop that.)
+      parametric curve `(cx, cy)(t)`, BVP solution with the equation label. (Equation 1 is
+      `100 sin(20x)`; its label read `exp(x)` until fixed. The spline was wrong on Chebyshev
+      nodes until fixed. `solveEq` also writes `res.txt` and prints to stdout every frame;
+      drop that.)
 
 **Keyboard**
 - [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
