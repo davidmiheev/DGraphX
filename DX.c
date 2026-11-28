@@ -554,11 +554,14 @@ static void drawAxisSegs(int ax) {
     }
 }
 
+// Draws the labels placed by the last DrawAxes call, once: a frame drawn with
+// the axes off must not show the labels left over from an earlier frame.
 void DrawAxisLabels(void) {
     static const char *names[3] = {"X", "Y", "Z"};
     WSetColor(LIGHTGREEN);
     for (int i = 0; i < axlbl_n; i++)
         WDrawString(names[i], invmap(axlbl[i].x, axlbl[i].y).x, invmap(axlbl[i].x, axlbl[i].y).y);
+    axlbl_n = 0;
 }
 
 Point ObliqueProjection ( /*PointR3 p*/ double x, double y, double z ) {
