@@ -554,11 +554,14 @@ static void drawAxisSegs(int ax) {
     }
 }
 
+// Draws the labels placed by the last DrawAxes call, once: a frame drawn with
+// the axes off must not show the labels left over from an earlier frame.
 void DrawAxisLabels(void) {
     static const char *names[3] = {"X", "Y", "Z"};
     WSetColor(LIGHTGREEN);
     for (int i = 0; i < axlbl_n; i++)
         WDrawString(names[i], invmap(axlbl[i].x, axlbl[i].y).x, invmap(axlbl[i].x, axlbl[i].y).y);
+    axlbl_n = 0;
 }
 
 Point ObliqueProjection ( /*PointR3 p*/ double x, double y, double z ) {
@@ -1368,3 +1371,11 @@ void DrawPolytope(Face *f, int n) {
            WDrawPoint(i,j);
      }
   }*/
+
+// Headless dump (dump.c): the camera, in the numeric golden format.
+void DumpCamera(FILE *f) {
+    double d[2] = { cameraPos, screenPos };
+    GoldenWrite(f, "camera.rotation", 3, 3, M);   // row-major M: world -> camera space
+    GoldenWrite(f, "camera.distances", 1, 2, d);  // cameraPos, screenPos
+    GoldenWrite(f, "camera.centre", 1, 3, centre);
+}

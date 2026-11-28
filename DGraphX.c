@@ -266,6 +266,85 @@ void init_val() {
     }
 }
 
+// Headless dump (dump.c): state and per-variant data, in the numeric golden format.
+void DumpAppState(FILE *fo, const double *x, int n) {
+    GoldenScalar(fo, "state.dim", dim);
+    GoldenScalar(fo, "state.variant", variant);
+    GoldenScalar(fo, "state.show_axes", key_5);      // Enter: axes (3D), node markers (2D)
+    GoldenScalar(fo, "state.hide_plot", key_6);      // Backspace
+    GoldenScalar(fo, "state.rotation_axis", key_7);  // 1 = X, 2 = Y, 3 = Z
+    GoldenScalar(fo, "state.shaded", key_8);         // L: 1 = shaded, 0 = colour by height
+    GoldenScalar(fo, "state.light_mode", key_9);     // l: arrows move the light
+    GoldenScalar(fo, "state.coefficient", key_10);   // Tab: 3D parameter 1/0.1/0.01, 2D equation
+    GoldenScalar(fo, "state.arrow_target", key_12);  // s/f: Up/Down move camera (1) or screen (2)
+    GoldenScalar(fo, "state.light_iter", iter);
+    GoldenScalar(fo, "state.node_mode", mode);       // 1 = uniform, 3 = Chebyshev
+    GoldenScalar(fo, "state.nodes", n);
+    GoldenScalar(fo, "state.ngrid", ngrid);
+    GoldenScalar(fo, "state.max_iter", max_iter);
+    GoldenScalar(fo, "state.phong", phongEnabled);
+    GoldenScalar(fo, "state.grid", gridEnabled);
+    GoldenScalar(fo, "state.refine", refineEnabled);
+    double win[4] = { xmin, xmax, ymin, ymax }, sc[2] = { xc, yc };
+    GoldenWrite(fo, "view.window", 1, 4, win);       // 2D: xmin, xmax, ymin, ymax
+    GoldenWrite(fo, "view.scale", 1, 2, sc);         // 2D: xc, yc (units per pixel)
+    if (dim == 2 && (variant == 1 || variant == 2)) {
+        GoldenWrite(fo, "interp.nodes", 1, n, x);
+        GoldenWrite(fo, "interp.coeffs", n - 1, 4, m); // per interval i: m0 + m1 t + m2 t^2 + m3 t^3, t = y - x[i]
+    }
+    if (dim == 2 && variant == 5) {
+        double sol[2*NMAX];
+        for (int i = 0; i < n; i++) { sol[2*i] = pt[i].x; sol[2*i + 1] = pt[i].y; }
+        GoldenWrite(fo, "bvp.solution", n, 2, sol);
+    }
+    if (dim == 3 && variant >= 5 && variant <= 7) {
+        GoldenWrite(fo, "solver.grid", ngrid, ngrid, fval);
+        GoldenScalar(fo, "solver.error", accuracy(solution, fval, ngrid));
+        if (variant != 5) GoldenScalar(fo, "solver.iterations", niter);
+    }
+}
+
+// Headless dump: the default expressions sampled on fixed grids, one row per
+// sample with the inputs first and the value last.
+void DumpExpressions(FILE *fo) {
+    static double buf[3*121];
+    fprintf(fo, "# DGraphX golden v1\n# default expressions (tinyexpr)\n");
+    fprintf(fo, "# f = %s\n# u = %s\n# v = %s\n# w = %s\n", expr_f, expr_u, expr_v, expr_w);
+    fprintf(fo, "# cx = %s\n# cy = %s\n# cz = %s\n", expr_cx, expr_cy, expr_cz);
+    fprintf(fo, "# px = %s\n# py = %s\n# pz = %s\n", expr_px, expr_py, expr_pz);
+
+    double (*fx[2])(double) = { f, df };
+    const char *nx[2] = { "expr.f", "expr.df" };
+    for (int k = 0; k < 2; k++) {                  // x = -5 + i/4: x = 0 is a pole of f
+        for (int i = 0; i <= 40; i++) { buf[2*i] = -5 + i/4.; buf[2*i + 1] = fx[k](buf[2*i]); }
+        GoldenWrite(fo, nx[k], 41, 2, buf);
+    }
+    double (*fxy[3])(double, double) = { u, v, w };
+    const char *nxy[3] = { "expr.u", "expr.v", "expr.w" };
+    for (int k = 0; k < 3; k++) {                  // x, y = -5..5 step 1
+        for (int i = 0; i < 121; i++) {
+            buf[3*i] = -5 + i%11; buf[3*i + 1] = -5 + i/11;
+            buf[3*i + 2] = fxy[k](buf[3*i], buf[3*i + 1]);
+        }
+        GoldenWrite(fo, nxy[k], 121, 3, buf);
+    }
+    double (*ft[3])(double) = { curvex, curvey, curvez };
+    const char *nt[3] = { "expr.cx", "expr.cy", "expr.cz" };
+    for (int k = 0; k < 3; k++) {                  // t = 0..10π in 40 steps, the variant-2 domain
+        for (int i = 0; i <= 40; i++) { buf[2*i] = 10*PI*i/40; buf[2*i + 1] = ft[k](buf[2*i]); }
+        GoldenWrite(fo, nt[k], 41, 2, buf);
+    }
+    double (*fts[3])(double, double) = { parx, pary, parz };
+    const char *nts[3] = { "expr.px", "expr.py", "expr.pz" };
+    for (int k = 0; k < 3; k++) {                  // t, s = -π..π in steps of π/4, the variant-3 domain
+        for (int i = 0; i < 81; i++) {
+            buf[3*i] = -PI + PI*(i%9)/4; buf[3*i + 1] = -PI + PI*(i/9)/4;
+            buf[3*i + 2] = fts[k](buf[3*i], buf[3*i + 1]);
+        }
+        GoldenWrite(fo, nts[k], 81, 3, buf);
+    }
+}
+
 //==========================================================================
 
 static void DrawWindowContent (double* x, int* n, double a, double b) {
@@ -900,6 +979,7 @@ int main (void) {
         case X11_ERR_3: msg = X11_ERR_MSG_3; break;
         case X11_ERR_4: msg = X11_ERR_MSG_4; break;
         case X11_ERR_5: msg = X11_ERR_MSG_5; break;
+        case DUMP_ERR:  msg = DUMP_ERR_MSG; break;
         default:        msg = X11_ERR_MSG_DEF; break;
     }
     if (msg) fprintf (stderr, "[DGraphX]:\t%s\n", msg);

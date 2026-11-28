@@ -1,0 +1,108 @@
+# Scene script for the headless dump:  DGRAPHX_DUMP=<dir> ./DGraphX
+# The commands are described at the top of dump.c. The program starts in 3D on
+# the title screen. The Rust port replays the same script, so keep scenes
+# deterministic and divide drag deltas evenly by their steps.
+
+shot 3d-0
+
+# --- 3D variant 1, z = u(x, y), and the render toggles -----------------------
+key 1
+shot 3d-1
+coarse 3d-1-coarse
+key P
+shot 3d-1-flat
+key P
+key L
+shot 3d-1-height
+key L
+key G
+shot 3d-1-nogrid
+key G
+key Return
+shot 3d-1-axes
+key Return
+
+# keyboard rotation about world axes
+key x
+key Right 10
+key y
+key Left 5
+key z
+key Right 20
+shot 3d-1-keyrot
+
+# trackball drag, then right-drag and wheel for the camera distance
+drag 1 400 350 60 -24 3
+shot 3d-1-drag
+drag 3 400 350 0 20 2
+scroll up 3
+shot 3d-1-distance
+
+# zoom (screen distance) and the Up/Down targets
+key c 3
+key Up 2
+key f
+key Down 1
+key s
+shot 3d-1-zoom
+
+# --- the other 3D variants, from the start-up view --------------------------
+key Control_L 2
+key 2
+shot 3d-2
+key 3
+shot 3d-3
+key 4
+shot 3d-4
+key 5
+shot 3d-5
+key 6
+shot 3d-6
+key 7
+shot 3d-7
+key plus 10
+shot 3d-7-n20
+key 6
+shot 3d-6-n20
+key minus 10
+
+# --- 2D mode -----------------------------------------------------------------
+key Control_L
+shot 2d-0
+key 1
+shot 2d-1
+key Return
+shot 2d-1-markers
+key n 4
+shot 2d-1-n10
+key 9
+shot 2d-1-chebyshev
+key 8
+key b 4
+key Return
+key 2
+shot 2d-2
+key 3
+shot 2d-3
+key c 2
+key Right 5
+key Up 3
+shot 2d-3-view
+drag 1 400 350 -80 40 4
+shot 2d-3-pan
+
+# back to the default view for the remaining variants
+key Control_L 2
+key 4
+shot 2d-4
+# the curve lies outside the default view; zoom out about 5.5x
+key v 18
+shot 2d-4-zoomout
+key Control_L 2
+key 5
+shot 2d-5
+key Tab
+shot 2d-5-eq2
+key Tab
+shot 2d-5-eq3
+key Tab

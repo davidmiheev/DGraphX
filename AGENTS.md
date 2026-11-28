@@ -30,10 +30,12 @@ DGraphX/
 ├── DX.c               # 2D mapping, 3D camera/rotation, tessellation, shading
 ├── Interp2D.h         # Interpolation function declarations
 ├── data.txt           # Polyhedra vertex data (read at runtime)
+├── dump.c             # Headless dump (DGRAPHX_DUMP): golden data for the Rust port
+├── dump-scenes.txt    # Scene script replayed by the headless dump
 ├── Makefile           # Build configuration
 ├── AGENTS.md          # This guide
 ├── RUST-MIGRATION.md  # Notes/plan for a possible Rust rewrite
-└── .github/workflows/c-cpp.yml  # CI - installs libx11-dev, runs `make` on push/PR to master
+└── .github/workflows/c-cpp.yml  # CI - build, headless dump under Xvfb, upload goldens
 ```
 
 ## Code Patterns
@@ -107,6 +109,20 @@ extern int x_0, y_0;
   is on screen and no input arrives for 40 ms, a full-resolution frame replaces it.
 - `Backspace` (`key_6`) hides the current plot in both 2D and 3D.
 
+### Headless dump (dump.c)
+- `DGRAPHX_DUMP=<dir> ./DGraphX` replays `dump-scenes.txt` (or `$DGRAPHX_DUMP_SCENES`) through
+  the real `KeyPressFunction`/`MouseEventHandler` without mapping the window, and writes
+  `<dir>/images/<scene>.ppm`, `<dir>/numeric/<scene>.txt`, `<dir>/numeric/expressions.txt` and a
+  copy of the script. Needs an X server with a TrueColor visual:
+  `xvfb-run -a -s "-screen 0 1024x768x24" env DGRAPHX_DUMP=golden ./DGraphX`.
+- The output is the golden data for the Rust port ([dgx](https://github.com/davidmiheev/dgx));
+  the file formats are specified in its `tests/golden/README.md`. Keep scenes deterministic.
+- Each file exposes what the dump needs: `WSaveFramePPM` (Xfun.c), `DumpCamera` (DX.c),
+  `DumpAppState` and `DumpExpressions` (DGraphX.c), all writing through `GoldenWrite`.
+- When you add state that changes what is drawn, add it to `DumpAppState`; when you add a
+  feature, add a scene that exercises it.
+- `2d-5` scenes run `solveEq`, which writes `res.txt` in the working directory.
+
 ### Color Macros
 Colors accessed via global `rColors` struct:
 ```c
@@ -151,7 +167,8 @@ tinyexpr.o    : tinyexpr.c tinyexpr.h
 
 ## Known Issues / Gotchas
 
-1. **No test suite**: No automated tests exist. Verify manually with `./DGraphX`.
+1. **No unit tests**: the headless dump is the only automated check (CI fails if a scene
+   cannot be drawn). Verify behaviour manually with `./DGraphX`.
 2. **Runtime data dependency**: `data.txt` must exist for polyhedra (variant 4) to load.
 3. **Makefile typo**: Variable is named `OPTIMAZE_*` (not `OPTIMIZE_*`).
 4. **Unicode in printf**: Some printf strings contain Cyrillic characters in comments.
@@ -165,7 +182,7 @@ tinyexpr.o    : tinyexpr.c tinyexpr.h
 
 ## CI Configuration
 
-GitHub Actions runs on every push to `master` and on pull requests. It installs `libx11-dev` and executes `make` on `ubuntu-latest`. It only checks that the code compiles.
+GitHub Actions runs on every push to `master` and on pull requests (`ubuntu-latest`): it installs `libx11-dev`, `xvfb` and `xfonts-base`, runs `make`, runs the headless dump under `xvfb-run` and uploads the output as the `golden` artifact.
 
 ## Style Notes
 
@@ -212,4 +229,4 @@ GitHub Actions runs on every push to `master` and on pull requests. It installs 
 
 14. **Context struct for global state** - Encapsulate the `extern` globals into a struct to improve testability.
 
-15. **Headless smoke tests** - Use `Xvfb` in CI to run basic startup/render checks.
+15. ~~**Headless smoke tests**~~ - Done: the headless dump runs under `Xvfb` in CI.

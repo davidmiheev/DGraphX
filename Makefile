@@ -16,7 +16,7 @@ LIB_DIR         = -L. -L/opt/X11/lib
 LIB             = -lX11 
 LDFLAGS         = $(DEBUG)
 
-OBJS            = Xfun.o DGraphX.o interpolation.o dtoa.o DX.o matrix.o tinyexpr.o
+OBJS            = Xfun.o DGraphX.o interpolation.o dtoa.o DX.o matrix.o tinyexpr.o dump.o
 
 all:    $(NAME)
 
@@ -43,5 +43,7 @@ DX.o		: DX.c DGraphX.h matrix.h
 matrix.o	: matrix.c DGraphX.h matrix.h
 
 tinyexpr.o  : tinyexpr.c tinyexpr.h
+
+dump.o      : dump.c DGraphX.h
 
 #-------------------------------------------------------------------------------

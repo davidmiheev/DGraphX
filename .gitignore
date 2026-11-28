@@ -1,3 +1,4 @@
 *.o
 DGraphX
 res.txt
+golden/

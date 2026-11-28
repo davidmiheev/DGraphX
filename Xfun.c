@@ -166,7 +166,11 @@ int DrawWindow (void (*DrawWindowContent) (double*, int*, double, double),
   
   XSelectInput (prDisplay, nWnd, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask);
 
-  XMapWindow (prDisplay, nWnd);
+  // Headless dump (dump.c): draw into the off-screen pixmap only, no window on screen.
+  const char *dumpDir = getenv ("DGRAPHX_DUMP");
+  if (dumpDir && !*dumpDir) dumpDir = NULL;
+
+  if (!dumpDir) XMapWindow (prDisplay, nWnd);
     
     prGC = XCreateGC (prDisplay, nWnd, GCLineWidth, &val);
     // XCopyArea from the off-screen pixmap never needs exposure events; without
@@ -189,6 +193,15 @@ int DrawWindow (void (*DrawWindowContent) (double*, int*, double, double),
     
   if (!draw)
     return X11_ERR_4;
+
+  if (dumpDir) {
+      int rc = DumpScenes (dumpDir, DrawWindowContent, KeyPressFunction, MouseFunc, x, n, a, b);
+      XFreePixmap (prDisplay, draw);
+      FreeFonts();
+      XFreeGC (prDisplay, prGC);
+      XCloseDisplay (prDisplay);
+      return rc;
+  }
     
   //=========== XLoop ==============
   int coarseShown = 0, pendingRedraw = 0;
@@ -310,6 +323,39 @@ int DrawWindow (void (*DrawWindowContent) (double*, int*, double, double),
   return 0;
 }
 //=========================================
+
+// Write the visible part of the off-screen pixmap as a binary PPM (P6).
+// Needs a TrueColor visual (Xvfb's default); returns non-zero on failure.
+int WSaveFramePPM (const char *path) {
+  if (!fbVisual || !fbVisual->red_mask || !fbVisual->green_mask || !fbVisual->blue_mask) {
+    fprintf (stderr, "[DGraphX] dump: needs a TrueColor visual\n");
+    return 1;
+  }
+  XImage *img = XGetImage (prDisplay, draw, x_0, y_0, width, height, AllPlanes, ZPixmap);
+  if (!img) return 1;
+  unsigned long mask[3] = { fbVisual->red_mask, fbVisual->green_mask, fbVisual->blue_mask };
+  int shift[3];
+  unsigned long top[3];
+  for (int k = 0; k < 3; k++) {
+    for (shift[k] = 0; !((mask[k] >> shift[k]) & 1); shift[k]++);
+    top[k] = mask[k] >> shift[k];
+  }
+  FILE *f = fopen (path, "wb");
+  unsigned char *row = malloc ((size_t)width*3);
+  int ok = f && row && fprintf (f, "P6\n%d %d\n255\n", width, height) > 0;
+  for (int y = 0; ok && y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      unsigned long p = XGetPixel (img, x, y);
+      for (int k = 0; k < 3; k++)
+        row[3*x + k] = (unsigned char)((((p & mask[k]) >> shift[k])*255 + top[k]/2)/top[k]);
+    }
+    ok = fwrite (row, 3, (size_t)width, f) == (size_t)width;
+  }
+  free (row);
+  if (f && fclose (f)) ok = 0;
+  XDestroyImage (img);
+  return !ok;
+}
 
 //========== XInstruments =================
 void WSetColor (unsigned long color) {
