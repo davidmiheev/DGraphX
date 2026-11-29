@@ -500,7 +500,7 @@ static void DrawWindowContent (double* x, int* n, double a, double b) {
                 DrawPoint(invmap(1,0).x, invmap(1,0).y, 4);
                 switch (key_10) {
                     case 1:
-                        WDrawString("Equation: -u'' + 6u = exp(x)", 20, 40);
+                        WDrawString("Equation: -u'' + 6u = 100sin(20x)", 20, 40);
                         break;
                     case 2:
                         WDrawString("Equation: -u'' + 6u = exp(x/2)", 20, 40);

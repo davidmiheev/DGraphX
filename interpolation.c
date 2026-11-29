@@ -44,7 +44,9 @@ void interpS(double* x, int n, double *m) {
     b[0] = 1;
     for (int i=0; i < n-1; i++) {
         if(i < n-2) a[i] = x[i+2]-x[i+1]; else a[i] = 0;
-        if(i > 0) c[i] = (x[i+1]-x[i])/b[i]; else c[i] = 0;
+        // Row i: h[i] d[i-1] + 2(h[i-1] + h[i]) d[i] + h[i-1] d[i+1] = rhs, h[i] = x[i+1]-x[i].
+        // The d[i+1] coefficient is h[i-1]; using h[i] was only right on uniform nodes.
+        if(i > 0) c[i] = (x[i]-x[i-1])/b[i]; else c[i] = 0;
         if(i < n-2) b[i+1] = 2*(x[i+2]-x[i])-a[i]*c[i]; else b[i+1] = 1 - a[i]*c[i];
     } d[0] = df(x[0]);
     for (int i=1; i < n; i++) {
