@@ -481,9 +481,12 @@ static FBCmd *fbCmdNew (void) {
   return &fbCmds[fbCmdN++];
 }
 
+static unsigned long fbBg;
+
 int FB_Begin (unsigned long bg) {
   if (!fbEnsure ()) return 0;
   fbCmdN = 0;
+  fbBg = bg;
   for (long i = 0; i < (long)fbW*fbH; i++) {
     fbPix[i] = (uint32_t)bg; fbZ[i] = 0.f;
   }
@@ -694,6 +697,104 @@ static void *fbWorker (void *arg) {
   return NULL;
 }
 
+//------- headless dump of the rasterizer (dump.c) -------
+// When armed, FB_Flush also writes the frame's commands and the colour and
+// depth buffers they produced, so another rasterizer can replay them.
+// Format of <prefix>.cmds (little-endian):
+//   "DGXFB001", u32 width, height, background RGB, command count,
+//   f32 light[3], u32 palette RGB[64*32] (index diffuse*32 + specular),
+//   then per command (176 bytes): u8 type (0 flat tri, 1 shaded tri, 2 seg),
+//   u8 shader (0 none, 1 Phong, 2 height), u8 attribute count, u8 0,
+//   u32 colour RGB, f64 x[3], y[3], q[3], f32 attr[3][8].
+// <prefix>.ppm is the colour buffer, <prefix>.depth the f32 depth buffer.
+static char fbDumpPrefix[4096];
+static int fbDumpState;   // 0 nothing written yet, 1 written, -1 failed
+
+void FB_DumpNextFlush (const char *prefix) {
+  snprintf (fbDumpPrefix, sizeof fbDumpPrefix, "%s", prefix ? prefix : "");
+  fbDumpState = 0;
+}
+
+int FB_DumpDone (void) {
+  int state = fbDumpState;
+  fbDumpPrefix[0] = '\0';
+  fbDumpState = 0;
+  return state;
+}
+
+// 0x00RRGGBB of a TrueColor pixel value.
+unsigned int WPixelToRGB (unsigned long p) {
+  static unsigned long mask[3];
+  static int shift[3];
+  static unsigned long top[3];
+  if (!mask[0] && fbVisual) {
+    mask[0] = fbVisual->red_mask; mask[1] = fbVisual->green_mask; mask[2] = fbVisual->blue_mask;
+    for (int k = 0; k < 3; k++) {
+      if (!mask[k]) return 0;
+      for (shift[k] = 0; !((mask[k] >> shift[k]) & 1); shift[k]++);
+      top[k] = mask[k] >> shift[k];
+    }
+  }
+  if (!mask[0]) return 0;
+  uint32_t rgb = 0;
+  for (int k = 0; k < 3; k++)
+    rgb = (rgb << 8) | (uint32_t)((((p & mask[k]) >> shift[k])*255 + top[k]/2)/top[k]);
+  return rgb;
+}
+
+static void putU32 (FILE *f, uint32_t v) {
+  unsigned char b[4] = { v, v >> 8, v >> 16, v >> 24 };
+  fwrite (b, 1, 4, f);
+}
+static void putF32 (FILE *f, float v) { uint32_t u; memcpy (&u, &v, 4); putU32 (f, u); }
+static void putF64 (FILE *f, double v) {
+  uint64_t u; memcpy (&u, &v, 8);
+  putU32 (f, (uint32_t)u); putU32 (f, (uint32_t)(u >> 32));
+}
+
+static int fbDumpWrite (void) {
+  char path[4200];
+  FILE *f;
+  float light[3];
+  const unsigned long *palette;
+  ShadingState (light, &palette);
+
+  snprintf (path, sizeof path, "%s.cmds", fbDumpPrefix);
+  if (!(f = fopen (path, "wb"))) return 1;
+  fwrite ("DGXFB001", 1, 8, f);
+  putU32 (f, fbW); putU32 (f, fbH); putU32 (f, WPixelToRGB (fbBg)); putU32 (f, (uint32_t)fbCmdN);
+  for (int k = 0; k < 3; k++) putF32 (f, light[k]);
+  for (int i = 0; i < 64*32; i++) putU32 (f, WPixelToRGB (palette[i]));
+  for (size_t i = 0; i < fbCmdN; i++) {
+    const FBCmd *c = &fbCmds[i];
+    int n = c->type == 2 ? 2 : 3, na = c->type == 1 ? c->na : 0;
+    unsigned char head[4] = { c->type, c->type == 1 ? ShaderId (c->shade) : 0, na, 0 };
+    fwrite (head, 1, 4, f);
+    putU32 (f, c->type == 1 ? 0 : WPixelToRGB (c->col));
+    for (int k = 0; k < 3; k++) putF64 (f, k < n ? c->x[k] : 0.);
+    for (int k = 0; k < 3; k++) putF64 (f, k < n ? c->y[k] : 0.);
+    for (int k = 0; k < 3; k++) putF64 (f, k < n ? c->q[k] : 0.);
+    for (int v = 0; v < 3; v++)
+      for (int k = 0; k < FB_MAXATTR; k++) putF32 (f, k < na ? c->at[v][k] : 0.f);
+  }
+  if (fclose (f)) return 1;
+
+  snprintf (path, sizeof path, "%s.ppm", fbDumpPrefix);
+  if (!(f = fopen (path, "wb"))) return 1;
+  fprintf (f, "P6\n%d %d\n255\n", fbW, fbH);
+  for (long i = 0; i < (long)fbW*fbH; i++) {
+    uint32_t rgb = WPixelToRGB (fbPix[i]);
+    unsigned char b[3] = { rgb >> 16, rgb >> 8, rgb };
+    fwrite (b, 1, 3, f);
+  }
+  if (fclose (f)) return 1;
+
+  snprintf (path, sizeof path, "%s.depth", fbDumpPrefix);
+  if (!(f = fopen (path, "wb"))) return 1;
+  for (long i = 0; i < (long)fbW*fbH; i++) putF32 (f, fbZ[i]);
+  return fclose (f) != 0;
+}
+
 void FB_Flush (void) {
   if (!fbImg || !fbPix) return;
   if (fbThreads == 0) {
@@ -715,6 +816,7 @@ void FB_Flush (void) {
     // No memory for the bins: replay everything serially as one band.
     for (size_t i = 0; i < fbCmdN; i++) fbRunCmd (&fbCmds[i], 0, fbH - 1);
   }
+  if (fbDumpPrefix[0]) fbDumpState = fbDumpWrite () ? -1 : 1;
   fbCmdN = 0;
   if (fbImg->bits_per_pixel == 32) {
     for (int y = 0; y < fbH; y++) {

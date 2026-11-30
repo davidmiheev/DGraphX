@@ -481,6 +481,17 @@ static unsigned long shadeHeight(const float *a, void *ctx_) {
     return cx((int)((0.5 + atan(COEF*a[0])/PI)*N_COLOR), 0);
 }
 
+// Headless dump (Xfun.c): which shader a command uses, and the shading state
+// the shaders read.
+int ShaderId(unsigned long (*shade)(const float *, void *)) {
+    return shade == shadePhong ? 1 : shade == shadeHeight ? 2 : 0;
+}
+
+void ShadingState(float l[3], const unsigned long **palette) {
+    for (int k = 0; k < 3; k++) l[k] = lightf[k];
+    *palette = CX;
+}
+
 // Flat per-face shading (fallback when phongEnabled is off).
 static unsigned long flatShade(double tri[][3], ShadeCtx *sc) {
     double e1[3], e2[3], n[3], r[3];

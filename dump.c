@@ -20,6 +20,12 @@
 //   scroll up|down [count]                     mouse wheel at the window centre
 //   shot <scene>                               full-quality frame and data
 //   coarse <scene>                             the same, as a coarse frame
+//   raster <scene>                             like shot, and also writes the
+//                                              rasterizer's input and output:
+//                                              fb/<scene>.cmds (commands, light,
+//                                              palette), fb/<scene>.ppm (colour
+//                                              buffer, no text), fb/<scene>.depth
+//                                              (f32 depth); format in Xfun.c
 //
 // Every input that asks for a redraw is followed by a full-quality redraw, as
 // the interactive loop does once input stops.
@@ -94,14 +100,26 @@ static int validName (const char *s) {
   return 1;
 }
 
-static int shot (DumpCtx *c, const char *name, int coarse) {
+enum { SHOT_FULL, SHOT_COARSE, SHOT_RASTER };
+
+static int shot (DumpCtx *c, const char *name, int kind) {
   char path[DUMP_PATH];
   FILE *f;
+  int coarse = kind == SHOT_COARSE;
 
   if (!validName (name)) return dumpError (c, "bad scene name", name);
+  if (kind == SHOT_RASTER) {
+    snprintf (path, sizeof path, "%s/fb/%s", c->dir, name);
+    FB_DumpNextFlush (path);
+  }
   interactive = coarse;
   redraw (c);
   interactive = 0;
+  if (kind == SHOT_RASTER) {
+    int state = FB_DumpDone ();
+    if (state == 0) return dumpError (c, "no 3D frame was drawn for raster scene", name);
+    if (state < 0) return dumpError (c, "cannot write the rasterizer dump of", name);
+  }
 
   snprintf (path, sizeof path, "%s/images/%s.ppm", c->dir, name);
   if (WSaveFramePPM (path)) return dumpError (c, "cannot write", path);
@@ -137,9 +155,10 @@ static int runLine (DumpCtx *c, char *line) {
   if (!(cmd = strtok_r (line, " \t\r\n", &save))) return 0;
   arg = strtok_r (NULL, " \t\r\n", &save);
 
-  if (!strcmp (cmd, "shot") || !strcmp (cmd, "coarse")) {
+  if (!strcmp (cmd, "shot") || !strcmp (cmd, "coarse") || !strcmp (cmd, "raster")) {
     if (!arg) return dumpError (c, "missing scene name", NULL);
-    return shot (c, arg, !strcmp (cmd, "coarse"));
+    return shot (c, arg, !strcmp (cmd, "coarse") ? SHOT_COARSE
+                         : !strcmp (cmd, "raster") ? SHOT_RASTER : SHOT_FULL);
   }
   if (!strcmp (cmd, "key")) {
     char *cnt = strtok_r (NULL, " \t\r\n", &save);
@@ -195,6 +214,8 @@ int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
   if (!makeDir (dir) || !makeDir (path)) return dumpError (&c, "cannot create", path);
   snprintf (path, sizeof path, "%s/numeric", dir);
   if (!makeDir (path)) return dumpError (&c, "cannot create", path);
+  snprintf (path, sizeof path, "%s/fb", dir);
+  if (!makeDir (path)) return dumpError (&c, "cannot create", path);
 
   if (!(in = fopen (c.script, "r"))) return dumpError (&c, "cannot read", c.script);
   snprintf (path, sizeof path, "%s/scenes.txt", dir);
@@ -210,7 +231,7 @@ int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
     if (!strchr (line, '\n') && !feof (in)) { rc = dumpError (&c, "line too long", NULL); break; }
     fputs (line, copy);
     char *t = line + strspn (line, " \t");
-    int isShot = !strncmp (t, "shot", 4) || !strncmp (t, "coarse", 6);
+    int isShot = !strncmp (t, "shot", 4) || !strncmp (t, "coarse", 6) || !strncmp (t, "raster", 6);
     rc = runLine (&c, line);
     if (!rc && isShot) shots++;
   }

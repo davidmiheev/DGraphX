@@ -207,6 +207,11 @@ int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
 void GoldenWrite (FILE *f, const char *name, int rows, int cols, const double *v);
 void GoldenScalar (FILE *f, const char *name, double v);
 int WSaveFramePPM (const char *path);                 // Xfun.c
+void FB_DumpNextFlush (const char *prefix);           // Xfun.c: arm the rasterizer dump
+int FB_DumpDone (void);                               // Xfun.c: 1 written, 0 none, -1 failed
+unsigned int WPixelToRGB (unsigned long pixel);       // Xfun.c
+int ShaderId (unsigned long (*shade) (const float *, void *));   // DX.c
+void ShadingState (float light[3], const unsigned long **palette); // DX.c
 void DumpCamera (FILE *f);                            // DX.c
 void DumpAppState (FILE *f, const double *x, int n);  // DGraphX.c
 void DumpExpressions (FILE *f);                       // DGraphX.c
