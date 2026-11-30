@@ -117,10 +117,17 @@ extern int x_0, y_0;
   `xvfb-run -a -s "-screen 0 1024x768x24" env DGRAPHX_DUMP=golden ./DGraphX`.
 - The output is the golden data for the Rust port ([dgx](https://github.com/davidmiheev/dgx));
   the file formats are specified in its `tests/golden/README.md`. Keep scenes deterministic.
-- Each file exposes what the dump needs: `WSaveFramePPM` (Xfun.c), `DumpCamera` (DX.c),
-  `DumpAppState` and `DumpExpressions` (DGraphX.c), all writing through `GoldenWrite`.
+- Each file exposes what the dump needs: `WSaveFramePPM`, `FB_DumpNextFlush`/`FB_DumpDone` and
+  `WPixelToRGB` (Xfun.c), `DumpCamera`, `ShaderId` and `ShadingState` (DX.c), `DumpAppState` and
+  `DumpExpressions` (DGraphX.c); text values go through `GoldenWrite`.
+- `raster <scene>` lines also dump the rasterizer: `fb/<scene>.cmds` (every FB command of the
+  frame in submission order, plus the light vector and the 64x32 palette; binary format in the
+  comment above `FB_Flush`), `fb/<scene>.ppm` (colour buffer before text) and `fb/<scene>.depth`
+  (f32). A replay of the commands reproduces both buffers bit for bit, so a new rasterizer can be
+  checked on its own. Variant-1 frames are ~17 MB; keep `raster` to a few scenes.
 - When you add state that changes what is drawn, add it to `DumpAppState`; when you add a
-  feature, add a scene that exercises it.
+  feature, add a scene that exercises it. If you change the FB command record or a shader,
+  update the dump format (bump the `DGXFB001` magic) and `ShaderId`.
 - `2d-5` scenes run `solveEq`, which writes `res.txt` in the working directory.
 
 ### Color Macros
