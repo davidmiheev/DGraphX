@@ -504,12 +504,118 @@ static unsigned long flatShade(double tri[][3], ShadeCtx *sc) {
               shadeIdx(inner(r, sc->res, 3), BW_COLOR));
 }
 
+#define FB_NA 8
+
+//------- headless dump of the geometry (dump.c, via FB_DumpNextFlush) -------
+// While armed, the world-space input of the projection stage is recorded:
+// every rasterTriA call and every 3D segment, in order. In each draw
+// function the segments are rasterized after all triangles (drawAxisSegs
+// runs just before FB_Flush), so these two lists plus the camera and the
+// viewport determine the frame's FB commands exactly.
+// Format of <prefix>.geom (little-endian):
+//   "DGXGM001", u32 width, height, triangle count, segment count,
+//   f64 M[9] (row-major), cameraPos, screenPos, centre[3], xc, yc,
+//   xmin, xmax, ymin, ymax,
+//   per triangle (176 bytes): u8 shader (0 none, 1 Phong, 2 height),
+//     u8 attribute count, u16 0, u32 flat colour RGB, f64 v[3][3],
+//     f32 attr[3][8];
+//   per segment (56 bytes): u32 colour RGB, u32 0, f64 a[3], f64 b[3].
+typedef struct { unsigned char shader, na; unsigned long col; double v[3][3]; float at[3][FB_NA]; } GeomTri;
+typedef struct { unsigned long col; double a[3], b[3]; } GeomSeg;
+static int geomArmed;
+static GeomTri *geomTris;
+static GeomSeg *geomSegs;
+static size_t geomTriN, geomTriCap, geomSegN, geomSegCap;
+
+void GeomArm(int on) {
+    geomArmed = on;
+    geomTriN = geomSegN = 0;
+    if (!on) {
+        free(geomTris); free(geomSegs);
+        geomTris = NULL; geomSegs = NULL;
+        geomTriCap = geomSegCap = 0;
+    }
+}
+
+static void geomRecordTri(double v[][3], float attr[][FB_NA], int na,
+                          unsigned long (*shade)(const float *, void *), unsigned long flatcol) {
+    if (geomTriN == geomTriCap) {
+        size_t cap = geomTriCap ? 2*geomTriCap : 4096;
+        GeomTri *p = realloc(geomTris, cap*sizeof *p);
+        if (!p) { geomArmed = 0; return; }
+        geomTris = p; geomTriCap = cap;
+    }
+    GeomTri *t = &geomTris[geomTriN++];
+    memset(t, 0, sizeof *t);
+    t->shader = ShaderId(shade); t->na = na; t->col = flatcol;
+    for (int i = 0; i < 3; i++)
+        for (int k = 0; k < 3; k++) t->v[i][k] = v[i][k];
+    for (int i = 0; i < 3; i++)
+        for (int k = 0; k < na; k++) t->at[i][k] = attr[i][k];
+}
+
+static void geomRecordSeg(double x0, double y0, double z0,
+                          double x1, double y1, double z1, unsigned long col) {
+    if (!geomArmed) return;
+    if (geomSegN == geomSegCap) {
+        size_t cap = geomSegCap ? 2*geomSegCap : 4096;
+        GeomSeg *p = realloc(geomSegs, cap*sizeof *p);
+        if (!p) { geomArmed = 0; return; }
+        geomSegs = p; geomSegCap = cap;
+    }
+    GeomSeg *s = &geomSegs[geomSegN++];
+    s->col = col;
+    s->a[0] = x0; s->a[1] = y0; s->a[2] = z0;
+    s->b[0] = x1; s->b[1] = y1; s->b[2] = z1;
+}
+
+static void geomPutU32(FILE *f, unsigned int v) {
+    unsigned char b[4] = { v, v >> 8, v >> 16, v >> 24 };
+    fwrite(b, 1, 4, f);
+}
+static void geomPutF32(FILE *f, float v) { unsigned int u; memcpy(&u, &v, 4); geomPutU32(f, u); }
+static void geomPutF64(FILE *f, double v) {
+    unsigned long long u; memcpy(&u, &v, 8);
+    geomPutU32(f, (unsigned int)u); geomPutU32(f, (unsigned int)(u >> 32));
+}
+
+// Write the recorded geometry; 0 on success. Called by FB_Flush when armed.
+int DumpGeometry(const char *path) {
+    FILE *f;
+    if (!geomArmed) return 1;   // a recording failed (out of memory)
+    if (!(f = fopen(path, "wb"))) return 1;
+    fwrite("DGXGM001", 1, 8, f);
+    geomPutU32(f, width); geomPutU32(f, height);
+    geomPutU32(f, (unsigned int)geomTriN); geomPutU32(f, (unsigned int)geomSegN);
+    for (int k = 0; k < 9; k++) geomPutF64(f, M[k]);
+    double cam[11] = { cameraPos, screenPos, centre[0], centre[1], centre[2],
+                       xc, yc, xmin, xmax, ymin, ymax };
+    for (int k = 0; k < 11; k++) geomPutF64(f, cam[k]);
+    for (size_t i = 0; i < geomTriN; i++) {
+        const GeomTri *t = &geomTris[i];
+        unsigned char head[4] = { t->shader, t->na, 0, 0 };
+        fwrite(head, 1, 4, f);
+        geomPutU32(f, WPixelToRGB(t->col));
+        for (int v = 0; v < 3; v++)
+            for (int k = 0; k < 3; k++) geomPutF64(f, t->v[v][k]);
+        for (int v = 0; v < 3; v++)
+            for (int k = 0; k < FB_NA; k++) geomPutF32(f, t->at[v][k]);
+    }
+    for (size_t i = 0; i < geomSegN; i++) {
+        const GeomSeg *s = &geomSegs[i];
+        geomPutU32(f, WPixelToRGB(s->col)); geomPutU32(f, 0);
+        for (int k = 0; k < 3; k++) geomPutF64(f, s->a[k]);
+        for (int k = 0; k < 3; k++) geomPutF64(f, s->b[k]);
+    }
+    return fclose(f) != 0;
+}
+
 // Near-plane clip (at the screen plane) + project + rasterize.
 // attr: per-vertex float attributes lerped through the clip; NULL = flat color.
-#define FB_NA 8
 static void rasterTriA(double v[][3], float attr[][FB_NA], int na,
                        unsigned long (*shade)(const float *, void *), void *ctx,
                        unsigned long flatcol) {
+    if (geomArmed) geomRecordTri(v, attr, na, shade, flatcol);
     double cv[3][3], w[3], nw = nearW();
     for (int i = 0; i < 3; i++) {
         Init(cv[i], v[i][0] - centre[0], v[i][1] - centre[1], v[i][2] - centre[2]);
@@ -596,6 +702,7 @@ void DrawAxes(int *n) {
     *n = 0;
     axlbl_n = 0;
 #define AXSEG(X1, Y1, Z1, X2, Y2, Z2) do { \
+    geomRecordSeg(X1, Y1, Z1, X2, Y2, Z2, LIGHTGREEN); \
     double wq0_ = ProjectW(X1, Y1, Z1, &p1), wq1_ = ProjectW(X2, Y2, Z2, &p2); \
     Init(tmpx, X1, Y1, Z1); \
     z[*n].z = inner(view, tmpx, 3); z[*n].num = *n; \
@@ -642,6 +749,7 @@ void DrawAxes(int *n) {
 static void emitSeg3(int *n, double x0, double y0, double z0,
                      double x1, double y1, double z1, unsigned long col) {
     if (*n >= BUF_SIZE - 1) return;
+    geomRecordSeg(x0, y0, z0, x1, y1, z1, col);
     Point p1, p2;
     double wq0_ = ProjectW(x0, y0, z0, &p1), wq1_ = ProjectW(x1, y1, z1, &p2);
     zm[*n].x = p1.x; zm[*n].y = p1.y;
@@ -658,6 +766,7 @@ void DrawFloorGrid(int *n, double x0, double x1, double y0, double y1, double zl
     Point p1, p2;
     const int ndiv = GRID_NDIV;
 #define GRSEG(X1, Y1, X2, Y2) do { \
+    geomRecordSeg(X1, Y1, zlev, X2, Y2, zlev, DARKGRAY); \
     double wq0_ = ProjectW(X1, Y1, zlev, &p1), wq1_ = ProjectW(X2, Y2, zlev, &p2); \
     zm[*n].x = p1.x; zm[*n].y = p1.y; \
     zm[*n].z = p2.x; zm[*n].t = p2.y; zm[*n].data = -2; \
