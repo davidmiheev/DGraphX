@@ -713,12 +713,14 @@ static int fbDumpState;   // 0 nothing written yet, 1 written, -1 failed
 void FB_DumpNextFlush (const char *prefix) {
   snprintf (fbDumpPrefix, sizeof fbDumpPrefix, "%s", prefix ? prefix : "");
   fbDumpState = 0;
+  GeomArm (fbDumpPrefix[0] != '\0');
 }
 
 int FB_DumpDone (void) {
   int state = fbDumpState;
   fbDumpPrefix[0] = '\0';
   fbDumpState = 0;
+  GeomArm (0);
   return state;
 }
 
@@ -792,7 +794,11 @@ static int fbDumpWrite (void) {
   snprintf (path, sizeof path, "%s.depth", fbDumpPrefix);
   if (!(f = fopen (path, "wb"))) return 1;
   for (long i = 0; i < (long)fbW*fbH; i++) putF32 (f, fbZ[i]);
-  return fclose (f) != 0;
+  if (fclose (f)) return 1;
+
+  // The world-space geometry these commands were projected from (DX.c).
+  snprintf (path, sizeof path, "%s.geom", fbDumpPrefix);
+  return DumpGeometry (path);
 }
 
 void FB_Flush (void) {

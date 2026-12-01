@@ -212,6 +212,8 @@ int FB_DumpDone (void);                               // Xfun.c: 1 written, 0 no
 unsigned int WPixelToRGB (unsigned long pixel);       // Xfun.c
 int ShaderId (unsigned long (*shade) (const float *, void *));   // DX.c
 void ShadingState (float light[3], const unsigned long **palette); // DX.c
+void GeomArm (int on);                                // DX.c: record the geometry
+int DumpGeometry (const char *path);                  // DX.c: write it
 void DumpCamera (FILE *f);                            // DX.c
 void DumpAppState (FILE *f, const double *x, int n);  // DGraphX.c
 void DumpExpressions (FILE *f);                       // DGraphX.c

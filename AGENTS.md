@@ -118,13 +118,20 @@ extern int x_0, y_0;
 - The output is the golden data for the Rust port ([dgx](https://github.com/davidmiheev/dgx));
   the file formats are specified in its `tests/golden/README.md`. Keep scenes deterministic.
 - Each file exposes what the dump needs: `WSaveFramePPM`, `FB_DumpNextFlush`/`FB_DumpDone` and
-  `WPixelToRGB` (Xfun.c), `DumpCamera`, `ShaderId` and `ShadingState` (DX.c), `DumpAppState` and
-  `DumpExpressions` (DGraphX.c); text values go through `GoldenWrite`.
+  `WPixelToRGB` (Xfun.c), `DumpCamera`, `ShaderId`, `ShadingState`, `GeomArm` and `DumpGeometry`
+  (DX.c), `DumpAppState` and `DumpExpressions` (DGraphX.c); text values go through `GoldenWrite`.
 - `raster <scene>` lines also dump the rasterizer: `fb/<scene>.cmds` (every FB command of the
   frame in submission order, plus the light vector and the 64x32 palette; binary format in the
   comment above `FB_Flush`), `fb/<scene>.ppm` (colour buffer before text) and `fb/<scene>.depth`
   (f32). A replay of the commands reproduces both buffers bit for bit, so a new rasterizer can be
   checked on its own. Variant-1 frames are ~17 MB; keep `raster` to a few scenes.
+- They also write `fb/<scene>.geom`: the projection stage's world-space input (every
+  `rasterTriA` call and every 3D segment from `AXSEG`, `GRSEG` and `emitSeg3`, in order) with the
+  camera and viewport; format in the comment above `rasterTriA`. Projecting it reproduces the
+  `.cmds` exactly, so clipping and projection can be checked on their own, and it doubles as the
+  tessellation golden of each plot. If you add a new way to emit triangles or segments, record it
+  too (`geomRecordTri`, `geomRecordSeg`); every draw function must keep drawing segments after
+  its triangles.
 - When you add state that changes what is drawn, add it to `DumpAppState`; when you add a
   feature, add a scene that exercises it. If you change the FB command record or a shader,
   update the dump format (bump the `DGXFB001` magic) and `ShaderId`.
