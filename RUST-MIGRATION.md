@@ -96,9 +96,15 @@ retired.
       (`s`) or screen distance (`f`); `C`/`V` zoom; `Enter` axes; `L` colour mode
       (shaded / by height); `P` Phong; `G` floor grid; `R` progressive refinement.
 - [ ] 2D: arrows pan, `C`/`V` zoom, `n`/`b` add/remove nodes, `8`/`9` uniform/Chebyshev
-      nodes, `Enter` node markers.
+      nodes, `Enter` node markers, `x` grid lines (`y`/`z` hide them).
 - [ ] Both: `Backspace` hide/show plot, `Tab` cycle coefficient (3D: 1 / 0.1 / 0.01;
       2D variant 5: equation), `+`/`-` solver grid size (10..100), `i` edit an expression.
+
+C quirks the port drops: a key that moves the view (arrows, `C`/`V`, `n`/`b`) is recorded and
+applied at the next redraw, so presses between two redraws count once and, on the title
+screen, the last one moves the next plot; `L`/`l` also work in 2D, where light mode stops
+`←`/`→` from panning; light mode survives `L` switching to colour by height, where `←`/`→` then
+turn an unused light and `l` cannot switch it off.
 
 **Mouse**
 - [ ] 3D: left-drag trackball rotation, right-drag camera distance, wheel zoom.
