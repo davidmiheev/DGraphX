@@ -161,8 +161,11 @@ fn render(state: &AppState, quality: Quality, canvas: &mut Canvas); // headless-
   keeps the floor level) modes. The turntable is the default (dgx decision 0003).
 - **Expression input** moves into the window (a one-line text field drawn on the canvas).
   Reading stdin freezes the C window and does not exist on Windows GUI apps or the web.
-- **Text**: an embedded bitmap font (for example `font8x8`) or `fontdue` with a bundled TTF.
-  Check the font licence.
+- **Text**: X's misc-fixed 6x13 (`fixed`, public domain), embedded as a bitmap (dgx step
+  3.7). The C version asks for Adobe Helvetica and falls back to `fixed` where the X server
+  has none, as under the `Xvfb` that makes the image goldens, so the port's title screens and
+  axis labels match those images pixel for pixel. A scalable font (for example `fontdue` with
+  a bundled TTF) can come later, for other sizes and non-ASCII text.
 - **Precision**: f64 for geometry and math, f32 for depth and interpolated attributes (as in C).
 
 ## Dependencies
