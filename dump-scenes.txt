@@ -84,6 +84,16 @@ raster 3d-3-axes
 key Return
 key 4
 raster 3d-4
+coarse 3d-4-coarse
+key P
+raster 3d-4-flat
+key P
+# L and Return do not apply to the polytope: always lit, no axes
+key L
+key Return
+raster 3d-4-height-axes
+key Return
+key L
 key 5
 shot 3d-5
 key 6
