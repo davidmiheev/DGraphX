@@ -71,6 +71,17 @@ raster 3d-2-axes
 key Return
 key 3
 raster 3d-3
+coarse 3d-3-coarse
+key P
+raster 3d-3-flat
+key L
+raster 3d-3-height-flat
+key P
+raster 3d-3-height
+key L
+key Return
+raster 3d-3-axes
+key Return
 key 4
 raster 3d-4
 key 5
