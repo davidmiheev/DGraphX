@@ -89,6 +89,11 @@ retired.
       nodes until fixed. `solveEq` also writes `res.txt` and prints to stdout every frame;
       drop that.)
 
+C quirks the port keeps: the tube (variant 2) is always lit, so `L` does not change it; a NaN
+anywhere on its curve (`sqrt(t - 5)`, say) makes the winding sum `svs` NaN, so the backface
+test keeps the faces turned away from the eye and the tube is drawn from its inside (dgx step
+4.1).
+
 **Keyboard**
 - [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
 - [ ] 3D: `←`/`→` rotate about the selected world axis (`X`/`Y`/`Z` select), or move the
