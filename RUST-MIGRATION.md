@@ -104,7 +104,9 @@ C quirks the port drops: a key that moves the view (arrows, `C`/`V`, `n`/`b`) is
 applied at the next redraw, so presses between two redraws count once and, on the title
 screen, the last one moves the next plot; `L`/`l` also work in 2D, where light mode stops
 `←`/`→` from panning; light mode survives `L` switching to colour by height, where `←`/`→` then
-turn an unused light and `l` cannot switch it off.
+turn an unused light and `l` cannot switch it off; `iters` takes any text that starts with a
+number (`atoi` reads `12abc` as 12). In the port `i` edits in the window, not the terminal
+(dgx step 3.8).
 
 **Mouse**
 - [ ] 3D: left-drag trackball rotation (the port starts with a turntable; `t` switches, dgx
