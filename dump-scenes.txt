@@ -12,8 +12,9 @@ raster 3d-1
 coarse 3d-1-coarse
 key P
 raster 3d-1-flat
-key P
 key L
+raster 3d-1-height-flat
+key P
 raster 3d-1-height
 key L
 key G
