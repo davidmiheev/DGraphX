@@ -24,6 +24,16 @@ key Return
 raster 3d-1-axes
 key Return
 
+# light mode: Left/Right turn the light, in degrees; BackSpace hides the plot
+key l
+key Right 30
+shot 3d-1-light
+key Left 30
+key l
+key BackSpace
+shot 3d-1-hidden
+key BackSpace
+
 # keyboard rotation about world axes
 key x
 key Right 10
@@ -95,6 +105,13 @@ key Up 3
 shot 2d-3-view
 drag 1 400 350 -80 40 4
 shot 2d-3-pan
+# zooms of a window off the origin: C/V about x = 0, the wheel and right-drag
+# about the middle of the window
+key c
+shot 2d-3-zoom
+scroll down 2
+drag 3 400 350 0 -30 3
+shot 2d-3-wheel
 
 # back to the default view for the remaining variants
 key Control_L 2
