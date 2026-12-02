@@ -92,7 +92,16 @@ retired.
 C quirks the port keeps: the tube (variant 2) is always lit, so `L` does not change it; a NaN
 anywhere on its curve (`sqrt(t - 5)`, say) makes the winding sum `svs` NaN, so the backface
 test keeps the faces turned away from the eye and the tube is drawn from its inside (dgx step
-4.1).
+4.1). The polyhedron (variant 4) is always lit and has no axes, so `L` and `Enter` do not
+change it; `data.txt` is read again on `+`, `-`, `Tab` and a new `iters`, as well as on
+selecting the variant (dgx step 4.3).
+
+C quirks the port drops: `fscanf` reads `1.5` where a vertex count is due as `1`, then `.5` as
+the next number, and takes `inf` and `nan` as coordinates; the port refuses both, saying where.
+An empty polyhedron (`0` faces) draws nothing, where C draws a stray floor grid from stale
+bounds (the first corner of the last one read).
+A missing or bad `data.txt` is reported in the window, on the title screen, as well as on
+stderr, and `--data <file>` reads another file (dgx step 4.3).
 
 **Keyboard**
 - [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
