@@ -107,8 +107,13 @@ screen, the last one moves the next plot; `L`/`l` also work in 2D, where light m
 turn an unused light and `l` cannot switch it off.
 
 **Mouse**
-- [ ] 3D: left-drag trackball rotation, right-drag camera distance, wheel zoom.
+- [ ] 3D: left-drag trackball rotation (the port starts with a turntable; `t` switches, dgx
+      decision 0003), right-drag camera distance, wheel zoom.
 - [ ] 2D: left-drag pan, right-drag and wheel zoom about the view centre.
+
+C quirks the port drops: on the title screen the mouse moves the next plot, like the keys;
+releasing any button ends a drag; a sideways right-drag in 2D zooms by a factor of 1, which
+can round the window's edges.
 
 **Behaviour**
 - [ ] Coarse frame while interacting, full frame after input stops; never left coarse.
@@ -153,7 +158,7 @@ fn render(state: &AppState, quality: Quality, canvas: &mut Canvas); // headless-
   events, applies the redraw cap and drives `Quality::Coarse` / `Quality::Full`.
 - **Camera**: store a rotation (`DMat3` re-orthonormalized after each update, or `DQuat`).
   Offer **trackball** (current behaviour) and **turntable** (horizontal drag about world Z,
-  keeps the floor level) modes.
+  keeps the floor level) modes. The turntable is the default (dgx decision 0003).
 - **Expression input** moves into the window (a one-line text field drawn on the canvas).
   Reading stdin freezes the C window and does not exist on Windows GUI apps or the web.
 - **Text**: an embedded bitmap font (for example `font8x8`) or `fontdue` with a bundled TTF.
