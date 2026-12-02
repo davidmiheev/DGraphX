@@ -62,6 +62,13 @@ shot 3d-1-zoom
 key Control_L 2
 key 2
 raster 3d-2
+coarse 3d-2-coarse
+key P
+raster 3d-2-flat
+key P
+key Return
+raster 3d-2-axes
+key Return
 key 3
 raster 3d-3
 key 4
