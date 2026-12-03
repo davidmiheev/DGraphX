@@ -288,6 +288,7 @@ void DumpAppState(FILE *fo, const double *x, int n) {
     double win[4] = { xmin, xmax, ymin, ymax }, sc[2] = { xc, yc };
     GoldenWrite(fo, "view.window", 1, 4, win);       // 2D: xmin, xmax, ymin, ymax
     GoldenWrite(fo, "view.scale", 1, 2, sc);         // 2D: xc, yc (units per pixel)
+    DumpGrid(fo);                                    // 2D: grid level, then its window
     if (dim == 2 && (variant == 1 || variant == 2)) {
         GoldenWrite(fo, "interp.nodes", 1, n, x);
         GoldenWrite(fo, "interp.coeffs", n - 1, 4, m); // per interval i: m0 + m1 t + m2 t^2 + m3 t^3, t = y - x[i]

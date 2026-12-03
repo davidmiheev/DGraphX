@@ -215,6 +215,7 @@ void ShadingState (float light[3], const unsigned long **palette); // DX.c
 void GeomArm (int on);                                // DX.c: record the geometry
 int DumpGeometry (const char *path);                  // DX.c: write it
 void DumpCamera (FILE *f);                            // DX.c
+void DumpGrid (FILE *f);                              // DX.c
 void DumpAppState (FILE *f, const double *x, int n);  // DGraphX.c
 void DumpExpressions (FILE *f);                       // DGraphX.c
 

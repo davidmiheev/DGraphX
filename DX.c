@@ -1493,6 +1493,13 @@ void DrawPolytope(Face *f, int n) {
   }*/
 
 // Headless dump (dump.c): the camera, in the numeric golden format.
+// Headless dump (dump.c): DrawGrid's state, the level of its lines (key_1:
+// each level up halves their spacing) and the window it was set for.
+void DumpGrid(FILE *f) {
+    double g[5] = { key_1, gridleft, gridright, griddown, gridup };
+    GoldenWrite(f, "view.grid", 1, 5, g);
+}
+
 void DumpCamera(FILE *f) {
     double d[2] = { cameraPos, screenPos };
     GoldenWrite(f, "camera.rotation", 3, 3, M);   // row-major M: world -> camera space

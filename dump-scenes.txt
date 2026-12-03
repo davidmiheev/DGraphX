@@ -126,6 +126,48 @@ key minus 10
 
 # --- 2D mode -----------------------------------------------------------------
 key Control_L
+# The grid lines (x) over the graph, and how they follow the zoom: after 8
+# zooms in (1.1^8 > 2) they come twice as close, and 16 zooms out from there
+# leave them twice as far apart as at first
+key 3
+key x
+shot 2d-3-grid
+key c 8
+shot 2d-3-grid-in
+key v 16
+key Return
+shot 2d-3-grid-out
+# BackSpace hides the graph of f, not the grid or the node markers
+key BackSpace
+shot 2d-3-hidden
+key BackSpace
+key Return
+key z
+# nor the interpolation; and it hides the parametric curve
+key 1
+key BackSpace
+shot 2d-1-hidden
+key BackSpace
+# 7 nodes put one on the pole of f at x = 0: no marker there, and no
+# interpolation, whose values are not finite
+key n
+key Return
+shot 2d-1-pole
+key Return
+key b
+key 4
+key BackSpace
+shot 2d-4-hidden
+key BackSpace
+# the boundary value problem on 20 nodes, then back to 6
+key 5
+key n 14
+shot 2d-5-n20
+key b 14
+# 8 zooms in bring the grid back to its first level: Ctrl keeps it in C
+key c 8
+# a fresh 2D mode for the scenes below (Ctrl does not reset the node count)
+key Control_L 2
 shot 2d-0
 key 1
 shot 2d-1
@@ -166,6 +208,8 @@ shot 2d-4
 # the curve lies outside the default view; zoom out about 5.5x
 key v 18
 shot 2d-4-zoomout
+# zoom back in, so the grid is back to its first level: Ctrl keeps it in C
+key c 18
 key Control_L 2
 key 5
 shot 2d-5
