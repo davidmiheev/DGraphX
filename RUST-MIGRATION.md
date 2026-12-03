@@ -103,6 +103,16 @@ bounds (the first corner of the last one read).
 A missing or bad `data.txt` is reported in the window, on the title screen, as well as on
 stderr, and `--data <file>` reads another file (dgx step 4.3).
 
+The solver grids (variants 5 to 7) are always lit too, so `L` does not change them;
+`Backspace` hides the grid but not its labels. The solver runs again on `+`, `-` (at 10 and
+100 as well, where the size stays), `Tab` and a new `iters`, as well as on selecting the
+variant, once for all the keys pressed between two redraws (dgx step 4.4).
+
+C quirks the port drops: `dtoa` writes `00.00000` for an error between 0 and 0.00001; the port
+writes `0.00000`. The time label is wall time, where C's is CPU time (`clock()`). C's π is
+`3.14159265358`; the port's is exact, so its grids and errors differ from C's by less than
+1e-12 (the labels, cut to five decimals, and the iteration counts agree) (dgx step 4.4).
+
 **Keyboard**
 - [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
 - [ ] 3D: `←`/`→` rotate about the selected world axis (`X`/`Y`/`Z` select), or move the
