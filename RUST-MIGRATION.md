@@ -113,6 +113,23 @@ writes `0.00000`. The time label is wall time, where C's is CPU time (`clock()`)
 `3.14159265358`; the port's is exact, so its grids and errors differ from C's by less than
 1e-12 (the labels, cut to five decimals, and the iteration counts agree) (dgx step 4.4).
 
+2D mode is drawn as C draws it with Xlib, pixel for pixel: the port carries the X server's
+line, dash, wide-line and polygon code and C's `double`-to-`short` coordinates, so points far
+off the window wrap as they do in C. C quirks the port keeps: `Backspace` hides the graph of
+`f` and the parametric curve, not the interpolants, the grid or the node marks; the first
+node's mark is tested against the right side of the view only, the last node's against the
+left only; a node where `f` is not finite (on its pole) gets no mark on the graph; curves
+leave out every segment with an end on or outside the window's edge. The grid's level steps once per redraw towards the view, as C's `DrawGrid` does;
+in the window the port redraws once for all the events since the last frame, where C redraws
+per event, and its replays (`--keys`, `--script`, the golden tests) redraw per event as C does
+(dgx step 4.6).
+
+C quirks the port drops: the grid level (`key_1` in `DX.c`) survives `Ctrl` in C, so a 2D mode
+entered after zooming draws its grid at the wrong spacing; the port starts it afresh. The
+BVP's colours come from at most 64 palette rows; for more than 65 nodes C reads past them,
+the port takes the last. Past 65536 grid lines across the view (C's `int` loops) the port
+draws none (dgx step 4.6).
+
 **Keyboard**
 - [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
 - [ ] 3D: `←`/`→` rotate about the selected world axis (`X`/`Y`/`Z` select), or move the
