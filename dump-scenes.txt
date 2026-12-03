@@ -95,11 +95,29 @@ raster 3d-4-height-axes
 key Return
 key L
 key 5
-shot 3d-5
+raster 3d-5
 key 6
 raster 3d-6
+coarse 3d-6-coarse
+key P
+raster 3d-6-flat
+key P
+# L does not apply to the solver grids: always lit
+key L
+key Return
+raster 3d-6-height-axes
+key Return
+key L
+# Tab solves again with the coefficient 0.1, then twice more back to 1
+key Tab
+raster 3d-6-tab
+key Tab 2
+# BackSpace hides the grid, not its labels
+key BackSpace
+shot 3d-6-hidden
+key BackSpace
 key 7
-shot 3d-7
+raster 3d-7
 key plus 10
 shot 3d-7-n20
 key 6
