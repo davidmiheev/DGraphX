@@ -66,7 +66,7 @@ the matrix code.
 `comp_1`, `LineSightControlAxes`, `DrawVector`, `ufun`, `dtoa.c`/`itoa`/`scat` (use `format!`),
 the general `InvMatrix` (it only inverts rotations, whose inverse is the transpose), the
 commented-out older `solveEq`, and the never-reached stdin prompts in `main()` (`dim` starts
-at 3, so they never run; replace with CLI flags).
+at 3, so they never run; replaced by CLI flags, dgx decision 0004).
 
 ## Feature parity checklist
 
@@ -76,7 +76,7 @@ retired.
 **Modes and plots**
 - [ ] 3D title screen (variant 0) with help text; `Ctrl` toggles 2D/3D and resets state.
 - [ ] 3D variant 1: surface `z = u(x,y)` on [-5,5]^2. (`v` and `w` are editable but **not drawn**:
-      `DrawGraph3DX` is called with `n = 1`. Decide whether to keep that.)
+      `DrawGraph3DX` is called with `n = 1`. Kept: dgx draws only `u` too, step 3.6.)
 - [ ] 3D variant 2: curve `(cx, cy, cz)(t)`, t in [0, 10π], drawn as a lit tube.
 - [ ] 3D variant 3: parametric surface `(px, py, pz)(t, s)` on [-π,π]^2.
 - [ ] 3D variant 4: polyhedron from `data.txt` (faces <= 100, vertices per face <= 10, bad
@@ -285,10 +285,15 @@ web build.
 - Web: threads need cross-origin isolation; no filesystem for `data.txt` (bundle or upload).
 - Scope creep: new features before parity. Hold them until Phase 5.
 
-## Open decisions
+## Decisions
 
-- Expression crate (Phase 1 benchmark).
-- `winit` + `softbuffer` vs `minifb`.
-- Default camera mode: trackball (current) or turntable.
-- Whether variant 1 should draw `v` and `w` as well as `u`.
-- Replacement for the unreachable 2D startup prompts (CLI flags vs in-app settings).
+All settled in dgx, with records in its `docs/decisions/`:
+
+- Expression crate (Phase 1 benchmark): a hand-written engine in tinyexpr's grammar,
+  `dgx-expr` (0001).
+- `winit` + `softbuffer` vs `minifb`: `winit` + `softbuffer` (0002).
+- Default camera mode: the turntable; `t` switches to C's trackball (0003).
+- Whether variant 1 should draw `v` and `w` as well as `u`: only `u`, as in C (step 3.6).
+- Replacement for the unreachable 2D startup prompts: CLI flags for what the keys reach,
+  `--2d`, `--nodes` and `--spacing` (0004). Nodes given by hand, another segment and in-app
+  settings may come after parity.
