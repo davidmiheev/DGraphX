@@ -26,6 +26,13 @@
 //                                              palette), fb/<scene>.ppm (colour
 //                                              buffer, no text), fb/<scene>.depth
 //                                              (f32 depth); format in Xfun.c
+//   bench <scene> [frames]                     time <frames> (30 if not given)
+//                                              full-quality frames, then as many
+//                                              coarse ones, each after one frame
+//                                              not timed; every frame ends when
+//                                              the X server has drawn it (XSync).
+//                                              Appends the median and the fastest
+//                                              of each to <dir>/bench.txt, in ms
 //
 // Every input that asks for a redraw is followed by a full-quality redraw, as
 // the interactive loop does once input stops.
@@ -36,6 +43,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
 
 #define DUMP_PATH 4096
 #define DUMP_LINE 512
@@ -50,6 +59,7 @@ typedef struct {
   double a, b;
   const char *script;
   int line;
+  FILE *bench;
 } DumpCtx;
 
 // Numeric golden format: a block per value, "<name> <rows> <cols>" followed by
@@ -133,6 +143,56 @@ static int shot (DumpCtx *c, const char *name, int kind) {
   return 0;
 }
 
+#define BENCH_MAX 1000
+
+static int compareDouble (const void *p, const void *q) {
+  double a = *(const double *)p, b = *(const double *)q;
+  return (a > b) - (a < b);
+}
+
+// Time `frames` redraws at the current quality, after one not timed, each
+// until the X server has drawn it; ms in t[0..frames-1], sorted.
+static void timeFrames (DumpCtx *c, int frames, double *t) {
+  redraw (c);
+  WSync ();
+  for (int i = 0; i < frames; i++) {
+    struct timespec t0, t1;
+    clock_gettime (CLOCK_MONOTONIC, &t0);
+    redraw (c);
+    WSync ();
+    clock_gettime (CLOCK_MONOTONIC, &t1);
+    t[i] = (t1.tv_sec - t0.tv_sec)*1e3 + (t1.tv_nsec - t0.tv_nsec)/1e6;
+  }
+  qsort (t, frames, sizeof *t, compareDouble);
+}
+
+static int bench (DumpCtx *c, const char *name, const char *count) {
+  static double full[BENCH_MAX], coarse[BENCH_MAX];
+  char path[DUMP_PATH], *end = NULL;
+  long frames = count ? strtol (count, &end, 10) : 30;
+
+  if (!validName (name)) return dumpError (c, "bad scene name", name);
+  if ((count && *end) || frames < 1 || frames > BENCH_MAX) return dumpError (c, "bad frame count", count);
+  if (!c->bench) {
+    snprintf (path, sizeof path, "%s/bench.txt", c->dir);
+    if (!(c->bench = fopen (path, "w"))) return dumpError (c, "cannot write", path);
+    fprintf (c->bench, "# DGraphX frame times in ms, %dx%d, %ld processors: the median and the\n"
+	     "# fastest of the frames timed at each quality, each ended by XSync\n"
+	     "# scene frames full-median full-min coarse-median coarse-min\n",
+	     width, height, sysconf (_SC_NPROCESSORS_ONLN));
+  }
+  timeFrames (c, (int)frames, full);
+  interactive = 1;
+  timeFrames (c, (int)frames, coarse);
+  interactive = 0;
+  redraw (c);
+  fprintf (c->bench, "%s %ld %.3f %.3f %.3f %.3f\n", name, frames,
+	   full[frames/2], full[0], coarse[frames/2], coarse[0]);
+  printf ("[DGraphX] bench %s: full %.1f ms, coarse %.1f ms (median of %ld)\n", name,
+	  full[frames/2], coarse[frames/2], frames);
+  return 0;
+}
+
 static int pressKey (DumpCtx *c, const char *name, int count) {
   KeySym sym = XStringToKeysym (name);
   if (sym == NoSymbol) return dumpError (c, "unknown keysym", name);
@@ -159,6 +219,10 @@ static int runLine (DumpCtx *c, char *line) {
     if (!arg) return dumpError (c, "missing scene name", NULL);
     return shot (c, arg, !strcmp (cmd, "coarse") ? SHOT_COARSE
                          : !strcmp (cmd, "raster") ? SHOT_RASTER : SHOT_FULL);
+  }
+  if (!strcmp (cmd, "bench")) {
+    if (!arg) return dumpError (c, "missing scene name", NULL);
+    return bench (c, arg, strtok_r (NULL, " \t\r\n", &save));
   }
   if (!strcmp (cmd, "key")) {
     char *cnt = strtok_r (NULL, " \t\r\n", &save);
@@ -202,7 +266,7 @@ static int runLine (DumpCtx *c, char *line) {
 
 int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
 		int (*Key) (int), MouseEventFunc Mouse, double *x, int *n, double a, double b) {
-  DumpCtx c = { dir, Draw, Key, Mouse, x, n, a, b, NULL, 0 };
+  DumpCtx c = { dir, Draw, Key, Mouse, x, n, a, b, NULL, 0, NULL };
   char path[DUMP_PATH], line[DUMP_LINE];
   FILE *in, *copy, *f;
   int shots = 0, rc = 0;
@@ -237,6 +301,7 @@ int DumpScenes (const char *dir, void (*Draw) (double*, int*, double, double),
   }
   fclose (in);
   if (fclose (copy) && !rc) rc = dumpError (&c, "cannot write scenes.txt", NULL);
+  if (c.bench && fclose (c.bench) && !rc) rc = dumpError (&c, "cannot write bench.txt", NULL);
   if (!rc) printf ("[DGraphX] dump: %d scenes written to %s\n", shots, dir);
   return rc;
 }

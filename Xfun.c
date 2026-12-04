@@ -324,6 +324,12 @@ int DrawWindow (void (*DrawWindowContent) (double*, int*, double, double),
 }
 //=========================================
 
+// Wait until the X server has carried out every request sent so far: the
+// frame in the pixmap is then drawn (dump.c's frame timings).
+void WSync (void) {
+  XSync (prDisplay, False);
+}
+
 // Write the visible part of the off-screen pixmap as a binary PPM (P6).
 // Needs a TrueColor visual (Xvfb's default); returns non-zero on failure.
 int WSaveFramePPM (const char *path) {

@@ -1,5 +1,11 @@
 # AGENTS.md - DGraphX Codebase Guide
 
+## Status
+
+Retired: the Rust port, [dgx](https://github.com/davidmiheev/dgx), reached parity, and its golden
+data is frozen at this repository's last commit (named in dgx's `tests/golden/SOURCE`). Fix
+nothing here that dgx's goldens depend on; new features and fixes go to dgx.
+
 ## Project Overview
 
 DGraphX is a lightweight 2D/3D graphing application written in C, using X11 for graphics rendering. It requires no external dependencies beyond X11 (Xlib), pthreads and a C compiler. 3D plots are rendered by a software z-buffer rasterizer (no GPU).
@@ -32,6 +38,7 @@ DGraphX/
 ├── data.txt           # Polyhedra vertex data (read at runtime)
 ├── dump.c             # Headless dump (DGRAPHX_DUMP): golden data for the Rust port
 ├── dump-scenes.txt    # Scene script replayed by the headless dump
+├── bench-scenes.txt   # Frame-time benchmark, replayed by the headless dump
 ├── Makefile           # Build configuration
 ├── AGENTS.md          # This guide
 ├── RUST-MIGRATION.md  # Notes/plan for a possible Rust rewrite
@@ -136,6 +143,12 @@ extern int x_0, y_0;
   feature, add a scene that exercises it. If you change the FB command record or a shader,
   update the dump format (bump the `DGXFB001` magic) and `ShaderId`.
 - `2d-5` scenes run `solveEq`, which writes `res.txt` in the working directory.
+- `bench <scene> [frames]` lines time frames instead of writing them: 30 (or `frames`) full
+  frames, then as many coarse ones, each after one not timed and each ended by `XSync` (`WSync`
+  in Xfun.c), so the X server's drawing counts. The median and the fastest of each go to
+  `<dir>/bench.txt`, in ms. `bench-scenes.txt` times every variant at 800x700:
+  `xvfb-run -a -s "-screen 0 1280x1024x24" env DGRAPHX_DUMP=bench DGRAPHX_DUMP_SCENES=bench-scenes.txt ./DGraphX`.
+  dgx's `scripts/bench.sh` runs it next to the port's frames.
 
 ### Color Macros
 Colors accessed via global `rColors` struct:
