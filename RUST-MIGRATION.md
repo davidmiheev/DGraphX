@@ -1,8 +1,9 @@
 # DGraphX Rust Migration Plan
 
-Status: **proposal**. Checked against the C code after the z-buffer renderer, runtime
-expressions and trackball rotation landed (PR #2). Update the "Current C architecture" and
-"Feature parity checklist" sections whenever the C version changes before the port is done.
+Status: **done**. The port, [dgx](https://github.com/davidmiheev/dgx), reached parity (its
+step 4.8): every row of the checklist below has passing checks there. The C version is retired
+at the tag `c-final` (dgx step 4.9), and dgx's golden data is frozen at that commit. The rest
+of this file is the plan as it was carried out.
 
 The port lives in its own repository, [davidmiheev/dgx](https://github.com/davidmiheev/dgx),
 not in a `c/` folder of the Rust workspace as the layout below assumes; DGraphX stays the C
@@ -71,23 +72,37 @@ at 3, so they never run; replaced by CLI flags, dgx decision 0004).
 ## Feature parity checklist
 
 Every row needs a Rust acceptance check (unit, golden or manual) before the C version is
-retired.
+retired. All rows pass; each names its checks in dgx (tests by name, "images" for frames that
+match C's window images pixel for pixel in `dgx-app/tests/golden_images.rs`, "replay" for
+`dgx-app/tests/golden_state.rs`, which replays `dump-scenes.txt` and matches C's state and
+camera at every scene, and "smoke" for `scripts/window-smoke.sh`, the real window under Xvfb).
 
 **Modes and plots**
-- [ ] 3D title screen (variant 0) with help text; `Ctrl` toggles 2D/3D and resets state.
-- [ ] 3D variant 1: surface `z = u(x,y)` on [-5,5]^2. (`v` and `w` are editable but **not drawn**:
+- [x] 3D title screen (variant 0) with help text; `Ctrl` toggles 2D/3D and resets state.
+      *Checked:* images `3d-0`, `2d-0` (but for the `i` line, which names the window's editor);
+      `toggle_mode_resets_what_c_resets`; replay.
+- [x] 3D variant 1: surface `z = u(x,y)` on [-5,5]^2. (`v` and `w` are editable but **not drawn**:
       `DrawGraph3DX` is called with `n = 1`. Kept: dgx draws only `u` too, step 3.6.)
-- [ ] 3D variant 2: curve `(cx, cy, cz)(t)`, t in [0, 10π], drawn as a lit tube.
-- [ ] 3D variant 3: parametric surface `(px, py, pz)(t, s)` on [-π,π]^2.
-- [ ] 3D variant 4: polyhedron from `data.txt` (faces <= 100, vertices per face <= 10, bad
+      *Checked:* images, 13 scenes; `golden_surface` (geometry, colour and depth bit for bit).
+- [x] 3D variant 2: curve `(cx, cy, cz)(t)`, t in [0, 10π], drawn as a lit tube.
+      *Checked:* images, 4 scenes; `golden_tube`.
+- [x] 3D variant 3: parametric surface `(px, py, pz)(t, s)` on [-π,π]^2.
+      *Checked:* images, 6 scenes; `golden_parametric`.
+- [x] 3D variant 4: polyhedron from `data.txt` (faces <= 100, vertices per face <= 10, bad
       file falls back to the title screen with a message).
-- [ ] 3D variants 5/6/7: exact solution / Seidel-Gauss / Richardson on an `ngrid` x `ngrid`
+      *Checked:* images, 4 scenes; `golden_polytope`; `a_missing_file_returns_to_the_title_screen_with_a_notice`,
+      `a_bad_file_says_where_it_is_wrong`; smoke (`bad data`).
+- [x] 3D variants 5/6/7: exact solution / Seidel-Gauss / Richardson on an `ngrid` x `ngrid`
       grid with grid size, error, iteration count and time labels.
-- [ ] 2D variants 1-5: Hermite interpolation, spline interpolation, graph of `f`,
+      *Checked:* images, 10 scenes (the time line masked); `golden_grid_surface`; replay
+      (iteration counts exactly, grids and errors to 1e-9); `the_solvers_match_c_and_say_so`.
+- [x] 2D variants 1-5: Hermite interpolation, spline interpolation, graph of `f`,
       parametric curve `(cx, cy)(t)`, BVP solution with the equation label. (Equation 1 is
       `100 sin(20x)`; its label read `exp(x)` until fixed. The spline was wrong on Chebyshev
       nodes until fixed. `solveEq` also writes `res.txt` and prints to stdout every frame;
       drop that.)
+      *Checked:* images, all 24 scenes; `golden_numerics` (nodes, coefficients, BVP); replay
+      (view, nodes, grid level).
 
 C quirks the port keeps: the tube (variant 2) is always lit, so `L` does not change it; a NaN
 anywhere on its curve (`sqrt(t - 5)`, say) makes the winding sum `svs` NaN, so the backface
@@ -131,15 +146,23 @@ the port takes the last. Past 65536 grid lines across the view (C's `int` loops)
 draws none (dgx step 4.6).
 
 **Keyboard**
-- [ ] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
-- [ ] 3D: `←`/`→` rotate about the selected world axis (`X`/`Y`/`Z` select), or move the
+- [x] `q` quit, `0` title, `1`-`7` / `F1`-`F7` select variant.
+      *Checked:* `global_keys`, `keysym_names`; smoke (variants by key, `q` exits with 0).
+- [x] 3D: `←`/`→` rotate about the selected world axis (`X`/`Y`/`Z` select), or move the
       light in light mode (`l`, only in shaded colour mode); `↑`/`↓` change camera distance
       (`s`) or screen distance (`f`); `C`/`V` zoom; `Enter` axes; `L` colour mode
       (shaded / by height); `P` Phong; `G` floor grid; `R` progressive refinement.
-- [ ] 2D: arrows pan, `C`/`V` zoom, `n`/`b` add/remove nodes, `8`/`9` uniform/Chebyshev
+      *Checked:* `arrows_in_3d`, `light_mode_only_while_lit`, `toggles_flip_one_flag`; replay;
+      images (`3d-1-keyrot`, `-light`, `-height`, `-flat`, `-nogrid`, `-axes`, `-coarse`); smoke
+      (a sequence of keys against the same keys dumped).
+- [x] 2D: arrows pan, `C`/`V` zoom, `n`/`b` add/remove nodes, `8`/`9` uniform/Chebyshev
       nodes, `Enter` node markers, `x` grid lines (`y`/`z` hide them).
-- [ ] Both: `Backspace` hide/show plot, `Tab` cycle coefficient (3D: 1 / 0.1 / 0.01;
+      *Checked:* `keys_in_2d`; replay; images (`2d-1-n10`, `-chebyshev`, `-markers`, `2d-3-view`,
+      `-zoom`, `2d-3-grid*`); smoke.
+- [x] Both: `Backspace` hide/show plot, `Tab` cycle coefficient (3D: 1 / 0.1 / 0.01;
       2D variant 5: equation), `+`/`-` solver grid size (10..100), `i` edit an expression.
+      *Checked:* `tab_cycles_three_coefficients`, `counts_stop_at_their_limits`, the editor's
+      tests; images (`*-hidden`, `3d-6-tab`, `*-n20`, `2d-5-eq2`, `-eq3`); smoke (the editor).
 
 C quirks the port drops: a key that moves the view (arrows, `C`/`V`, `n`/`b`) is recorded and
 applied at the next redraw, so presses between two redraws count once and, on the title
@@ -150,19 +173,33 @@ number (`atoi` reads `12abc` as 12). In the port `i` edits in the window, not th
 (dgx step 3.8).
 
 **Mouse**
-- [ ] 3D: left-drag trackball rotation (the port starts with a turntable; `t` switches, dgx
+- [x] 3D: left-drag trackball rotation (the port starts with a turntable; `t` switches, dgx
       decision 0003), right-drag camera distance, wheel zoom.
-- [ ] 2D: left-drag pan, right-drag and wheel zoom about the view centre.
+      *Checked:* `drags_in_3d`, `whole_wheel_clicks`; `golden_camera`; replay (`3d-1-drag`,
+      `-distance`, `-zoom`, with the trackball); smoke (both modes, distance, wheel).
+- [x] 2D: left-drag pan, right-drag and wheel zoom about the view centre.
+      *Checked:* `drags_in_2d`, `wheel_clicks_in_2d_zoom_about_the_middle_as_it_is`; replay and
+      images (`2d-3-pan`, `-zoom`, `-wheel`); smoke (a drag pans).
 
 C quirks the port drops: on the title screen the mouse moves the next plot, like the keys;
 releasing any button ends a drag; a sideways right-drag in 2D zooms by a factor of 1, which
 can round the window's edges.
 
 **Behaviour**
-- [ ] Coarse frame while interacting, full frame after input stops; never left coarse.
-- [ ] Camera moves do not re-evaluate expressions (tessellation cache).
-- [ ] NaN/undefined regions leave gaps; nothing is drawn at a fabricated 0.
-- [ ] Non-zero exit status when no window can be created.
+- [x] Coarse frame while interacting, full frame after input stops; never left coarse.
+      *Checked:* `input_draws_coarse_while_r_is_on`, `a_coarse_frame_is_replaced_after_quiet`,
+      `a_full_frame_drawn_anyway_clears_the_coarse_one`; smoke (frame pacing from the trace).
+- [x] Camera moves do not re-evaluate expressions (tessellation cache).
+      *Checked:* `camera_commands_keep_the_cache` (plots are sampled once per epoch).
+- [x] NaN/undefined regions leave gaps; nothing is drawn at a fabricated 0.
+      *Checked:* `dgx-app/tests/undefined.rs` (surfaces and the graph of `f`, through the
+      renderer); `nan_samples_leave_holes`, `nan_spans_leave_gaps_not_garbage`.
+- [x] Non-zero exit status when no window can be created.
+      *Checked:* smoke (status 1 with no display, and without libxkbcommon-x11).
+
+C quirk the port drops: a surface (variant 1) undefined everywhere keeps C's floor grid at the
+floor of the last surface drawn (`gzmin` is static and only finite samples set it); the port
+puts it half a unit below 0, as for a fresh start.
 
 ## Target architecture
 

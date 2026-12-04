@@ -1,5 +1,11 @@
 # AGENTS.md - DGraphX Codebase Guide
 
+## Status
+
+Retired at the tag `c-final`: the Rust port, [dgx](https://github.com/davidmiheev/dgx), reached
+parity and its golden data is frozen at that commit. Fix nothing here that dgx's goldens depend
+on; new features and fixes go to dgx.
+
 ## Project Overview
 
 DGraphX is a lightweight 2D/3D graphing application written in C, using X11 for graphics rendering. It requires no external dependencies beyond X11 (Xlib), pthreads and a C compiler. 3D plots are rendered by a software z-buffer rasterizer (no GPU).

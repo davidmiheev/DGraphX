@@ -1,4 +1,11 @@
 # DGraphX
+
+> **Retired.** DGraphX continues as **[dgx](https://github.com/davidmiheev/dgx)**, its Rust
+> port: the same plots, keys and mouse, frames that match this version's pixel for pixel, an
+> expression editor in the window, and builds for Linux (X11 and Wayland), macOS and Windows. This
+> repository is frozen at the tag `c-final`, the reference dgx was checked against; new work
+> goes to dgx.
+
 This program is a simple and cute 2D and 3D grapher (to draw various 2d and 3d plots) from scratch. It doesn't have any dependencies at all. 
 For creating graphics it uses only homebrewed ```C``` сode and ```X11``` (main windowing system on UNIX-like systems). 
 Grapher ```DGraphX``` is a very lightweight program and is capable of working on very slow devices (without any graphics accelerators).
@@ -53,4 +60,5 @@ Mouse commands for the 2D mode:
 ## Further Comments
 
 Functions to plot can be changed at runtime: press **i** in the window and enter a new expression in the terminal (no recompilation needed).
-There is also some wish to rewrite the program with the more modern technologies...
+The program has been rewritten in Rust: see [dgx](https://github.com/davidmiheev/dgx), and
+[RUST-MIGRATION.md](RUST-MIGRATION.md) for how the port was planned and checked.
