@@ -1,0 +1,34 @@
+# Frame times of every variant at 800x700, from the start-up view, at full
+# and coarse quality: the baseline for the Rust port (dgx steps 0.6 and 4.8).
+#
+#   DGRAPHX_DUMP=<dir> DGRAPHX_DUMP_SCENES=bench-scenes.txt ./DGraphX > /dev/null
+#
+# writes <dir>/bench.txt; run it under Xvfb, as the golden dump is. 2D frames
+# have no coarse quality, so their two timings are of the same frame.
+
+key 1
+bench 3d-1
+key 2
+bench 3d-2
+key 3
+bench 3d-3
+key 4
+bench 3d-4
+key 5
+bench 3d-5
+key 6
+bench 3d-6
+key 7
+bench 3d-7
+
+key Control_L
+key 1
+bench 2d-1
+key 2
+bench 2d-2
+key 3
+bench 2d-3
+key 4
+bench 2d-4
+key 5
+bench 2d-5

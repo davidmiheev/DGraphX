@@ -241,7 +241,9 @@ rasterization). Compare data exactly and images with tolerance:
    verified on the C version.
 5. **Fuzzing** of the expression parser.
 6. **Benchmarks**: frame time per variant at 800x700, C vs Rust, coarse and full quality.
-   Initial target: >= 30 fps full quality for variants 1 and 3 on 4 cores.
+   Initial target: >= 30 fps full quality for variants 1 and 3 on 4 cores. The C baseline is
+   `bench-scenes.txt`, replayed by the headless dump (`bench` lines time frames); dgx's
+   `scripts/bench.sh` runs it and the port's frames side by side.
 
 ## Phases (vertical slices)
 
