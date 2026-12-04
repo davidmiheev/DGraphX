@@ -2,9 +2,9 @@
 
 ## Status
 
-Retired at the tag `c-final`: the Rust port, [dgx](https://github.com/davidmiheev/dgx), reached
-parity and its golden data is frozen at that commit. Fix nothing here that dgx's goldens depend
-on; new features and fixes go to dgx.
+Retired: the Rust port, [dgx](https://github.com/davidmiheev/dgx), reached parity, and its golden
+data is frozen at this repository's last commit (named in dgx's `tests/golden/SOURCE`). Fix
+nothing here that dgx's goldens depend on; new features and fixes go to dgx.
 
 ## Project Overview
 

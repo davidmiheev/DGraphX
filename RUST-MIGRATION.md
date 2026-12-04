@@ -2,8 +2,8 @@
 
 Status: **done**. The port, [dgx](https://github.com/davidmiheev/dgx), reached parity (its
 step 4.8): every row of the checklist below has passing checks there. The C version is retired
-at the tag `c-final` (dgx step 4.9), and dgx's golden data is frozen at that commit. The rest
-of this file is the plan as it was carried out.
+(dgx step 4.9): dgx's golden data is frozen at this repository's last commit, which dgx's
+`tests/golden/SOURCE` names. The rest of this file is the plan as it was carried out.
 
 The port lives in its own repository, [davidmiheev/dgx](https://github.com/davidmiheev/dgx),
 not in a `c/` folder of the Rust workspace as the layout below assumes; DGraphX stays the C
@@ -310,7 +310,8 @@ coalescing, progressive refinement, 3D variant 1 interactive with in-window expr
 
 **Phase 4 - Parity (L).**
 3D variants 2-7, 2D mode (graphs, interpolation, parametric, BVP), overlays, text, `data.txt`.
-*Exit*: the whole checklist passes; tag the last C commit (`c-final`) and remove `c/`.
+*Exit*: the whole checklist passes; freeze the last C commit (pinned in dgx's
+`tests/golden/SOURCE`, no tag) and remove `c/`.
 
 **Phase 5 - New features (open-ended, only after parity).**
 Export (PNG, then SVG/PDF), multiple views, animation (time variable), CLI and config file,
